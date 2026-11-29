@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export default function LoggaIn() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -18,7 +18,7 @@ export default function LoggaIn() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(false);
+    setError(null);
 
     const res = await fetch("/api/auth/login", {
       method: "POST",
@@ -30,7 +30,11 @@ export default function LoggaIn() {
       router.push("/familjearkiv");
       router.refresh();
     } else {
-      setError(true);
+      setError(
+        res.status === 429
+          ? "För många försök. Vänta en kvart och försök igen."
+          : "Fel lösenord. Försök igen."
+      );
       setPassword("");
       inputRef.current?.focus();
     }
@@ -83,9 +87,9 @@ export default function LoggaIn() {
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  setError(false);
+                  setError(null);
                 }}
-                aria-invalid={error || undefined}
+                aria-invalid={error ? true : undefined}
                 aria-describedby={error ? "password-error" : undefined}
                 className={`w-full px-4 py-3 pr-12 rounded-lg border text-ink text-[15px] placeholder:text-stone-500 bg-white transition-colors ${
                   error
@@ -141,7 +145,7 @@ export default function LoggaIn() {
                 role="alert"
                 className="mt-2 text-sm text-red-700"
               >
-                Fel lösenord. Försök igen.
+                {error}
               </p>
             )}
           </div>
@@ -154,7 +158,7 @@ export default function LoggaIn() {
           </button>
         </form>
         <p className="mt-8 text-center text-sm text-stone-600">
-          Familjerna Schiffer &middot; privat arkiv
+          Familjen Schiffer &middot; privat arkiv
         </p>
       </div>
     </div>

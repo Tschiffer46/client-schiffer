@@ -28,6 +28,7 @@ export function PhotoUpload({
     new Set()
   );
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -63,7 +64,16 @@ export function PhotoUpload({
       formData.append("personIds", id);
     }
 
-    await fetch("/api/photos", { method: "POST", body: formData });
+    setError(null);
+    const res = await fetch("/api/photos", { method: "POST", body: formData });
+    if (!res.ok) {
+      // Keep the dialog open with the chosen file, so the person sees why and
+      // can try again — it used to close as if the upload had worked.
+      const body = await res.json().catch(() => null);
+      setError(body?.error || "Uppladdningen misslyckades. Försök igen.");
+      setUploading(false);
+      return;
+    }
 
     setFile(null);
     setPreview(null);
@@ -75,6 +85,7 @@ export function PhotoUpload({
   }
 
   function handleClose() {
+    setError(null);
     setFile(null);
     setPreview(null);
     setCaption("");
@@ -123,7 +134,7 @@ export function PhotoUpload({
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/gif,image/webp"
           onChange={handleFileChange}
           className="hidden"
           aria-hidden="true"
@@ -171,6 +182,12 @@ export function PhotoUpload({
             ))}
           </div>
         </fieldset>
+
+        {error && (
+          <p role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        )}
 
         <div className="flex gap-3 justify-end pt-2">
           <button
