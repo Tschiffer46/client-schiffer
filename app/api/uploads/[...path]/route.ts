@@ -19,7 +19,7 @@ export async function GET(
 
   // Prevent directory traversal
   const resolved = path.resolve(filePath);
-  if (!resolved.startsWith(path.join(process.cwd(), "uploads"))) {
+  if (!resolved.startsWith(path.join(process.cwd(), "uploads") + path.sep)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -31,7 +31,10 @@ export async function GET(
     return new NextResponse(data, {
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
+        // private: these are family photos behind the login, and "public" would
+        // let Cloudflare or any shared cache keep a copy for other visitors.
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch {

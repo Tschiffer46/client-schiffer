@@ -53,6 +53,10 @@ jobs:
             docker pull ghcr.io/tschiffer46/client-schiffer:latest
             cd /home/deploy/hosting
             docker compose up -d schiffer
-            # Run database migrations using the Prisma version bundled in the container
-            docker compose exec -T schiffer node node_modules/prisma/build/index.js db push --accept-data-loss
+            # Apply schema changes with the Prisma bundled in the container.
+            # No --accept-data-loss: with it, a renamed or removed field in
+            # schema.prisma silently drops that column and every value in it
+            # (the family archive's stories). Without it, such a change stops
+            # here with an error and the data is still there to migrate by hand.
+            docker compose exec -T schiffer node node_modules/prisma/build/index.js db push --skip-generate
           ENDSSH

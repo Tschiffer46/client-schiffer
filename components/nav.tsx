@@ -7,6 +7,7 @@ import { useState } from "react";
 const links = [
   { href: "/", label: "Hem" },
   { href: "/om-oss", label: "Om oss" },
+  { href: "/lasse", label: "DJ Lasse" },
   { href: "/film", label: "Film" },
   { href: "/lankar", label: "Länkar" },
   { href: "/familjearkiv", label: "Familjearkiv" },
@@ -46,16 +47,16 @@ export function Nav() {
       aria-label="Huvudmeny"
       className="sticky top-0 z-50 bg-paper/90 backdrop-blur border-b border-stone-200"
     >
-      <div className="max-w-4xl mx-auto px-4 flex items-center justify-between h-14">
+      <div className="max-w-6xl mx-auto px-4 flex items-center justify-between h-16">
         <Link
           href="/"
-          className="font-display text-lg font-semibold tracking-tight text-ink"
+          className="font-display text-xl font-semibold tracking-tight text-ink"
         >
-          Familjerna Schiffer
+          Familjen Schiffer
         </Link>
 
         {/* Desktop */}
-        <div className="hidden sm:flex gap-6 items-center">
+        <div className="hidden md:flex gap-6 items-center">
           {links.map((l) => (
             <Link
               key={l.href}
@@ -79,7 +80,7 @@ export function Nav() {
 
         {/* Mobile burger */}
         <button
-          className="sm:hidden text-stone-700 p-2 -mr-2"
+          className="md:hidden text-stone-700 p-2 -mr-2"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="mobilmeny"
@@ -106,7 +107,7 @@ export function Nav() {
 
       {/* Mobile menu */}
       {open && (
-        <div id="mobilmeny" className="sm:hidden border-t border-stone-100 bg-white">
+        <div id="mobilmeny" className="md:hidden border-t border-stone-100 bg-white">
           {links.map((l) => (
             <Link
               key={l.href}
