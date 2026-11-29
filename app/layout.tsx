@@ -4,12 +4,19 @@ import { Nav } from "@/components/nav";
 import { Footer } from "@/components/footer";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "https://www.schiffer.se"),
   title: {
-    default: "Familjerna Schiffer",
-    template: "%s — Familjerna Schiffer",
+    default: "Familjen Schiffer",
+    template: "%s — Familjen Schiffer",
   },
   description:
-    "Familjerna Schiffers hemsida — två familjer i västra Skåne, med rötter i Ungern, Norge, Tyskland och Sverige.",
+    "Lasse & Thomas Schiffer — familjen i västra Skåne, DJ Lasse, filmer och familjens historia.",
+  openGraph: {
+    type: "website",
+    locale: "sv_SE",
+    siteName: "Familjen Schiffer",
+    images: [{ url: "/og.jpg", width: 1200, height: 630 }],
+  },
 };
 
 export default function RootLayout({

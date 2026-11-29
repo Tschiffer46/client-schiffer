@@ -29,7 +29,7 @@ export function FamiljearkivShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold tracking-[0.18em] uppercase text-accent mb-2">
-              Familjerna Schiffer · Privat arkiv
+              Familjen Schiffer · Privat arkiv
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-ink tracking-tight mb-2">
               Familjearkiv
