@@ -68,7 +68,16 @@ jobs:
           if [ -n "$bad" ]; then echo "::warning::Röda kontroller på PR #$pr: $bad"; exit 0; fi
           if [ "$pending" != 0 ]; then echo "$pending kontroller pågår fortfarande – väntar"; exit 0; fi
 
-          gh api -X PUT "repos/$GH_REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA" >/dev/null
+          if ! out=$(gh api -X PUT "repos/$GH_REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA" 2>&1); then
+            # 405/409: konflikt med en annan PR som just mergats, eller en ny
+            # commit. Dependabot rebasar själv, testerna körs igen och det här
+            # jobbet med dem. Ett rött jobb här vore bara ett onödigt larmmejl.
+            if grep -qE 'HTTP 40[59]' <<<"$out"; then
+              echo "::notice::PR #$pr kunde inte mergas just nu: $out"
+              exit 0
+            fi
+            echo "$out"; exit 1
+          fi
           gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH" >/dev/null || true
           echo "::notice::PR #$pr mergad."
 
