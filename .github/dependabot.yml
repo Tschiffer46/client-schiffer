@@ -1,0 +1,23 @@
+# Dependabot: patchversioner varje måndag, samlade i en PR per katalog, och
+# mergade av .github/workflows/dependabot-automerge.yml när testerna är gröna.
+# Mellan- och huvudversioner kommer inte som vanliga uppdateringar; de tas
+# för hand. Säkerhetsuppdateringar (slås på i GitHubs inställningar) kommer
+# oavsett, även när rättningen är en mellanversion.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 5
+    groups:
+      patchar:
+        update-types: [patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    commit-message:
+      prefix: deps
