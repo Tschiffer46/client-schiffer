@@ -1,0 +1,78 @@
+# Mergar Dependabots PR:er av sig själv när testerna är gröna, och deployar.
+#
+# Varför: i december 2026 låg färdiga säkerhetsrättningar för Next.js och Node
+# i åtta dagar och väntade på ett klick, medan alla kontroller var gröna.
+# dependabot.yml ger bara patchversioner som vanliga uppdateringar; en
+# säkerhetsuppdatering kan vara en mellanversion (16.4 -> 16.5) och släpps
+# också igenom. Huvudversioner mergas aldrig här, de granskas för hand.
+#
+# Varför workflow_run och inte "gh pr merge --auto": en merge gjord med
+# GITHUB_TOKEN startar inga push-arbetsflöden, så deployen skulle aldrig gå.
+# Därför väntar det här jobbet in testerna, mergar och startar deployen med
+# workflow_dispatch, som är undantaget från den regeln.
+name: Dependabot – automatisk merge
+
+on:
+  workflow_run:
+    workflows: ["PR-test"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  checks: read
+
+concurrency:
+  group: dependabot-automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      DEPLOYS: "deploy-hetzner.yml"
+    steps:
+      - name: Kontrollera, merga och deploya
+        run: |
+          set -euo pipefail
+          case "$BRANCH" in dependabot/*) ;; *) echo "Inte en Dependabot-gren: $BRANCH"; exit 0;; esac
+
+          # Dependabot skriver uppdateringstypen i commit-meddelandet.
+          msg=$(gh api "repos/$GH_REPO/commits/$SHA" --jq .commit.message)
+          if grep -q 'version-update:semver-major' <<<"$msg"; then
+            echo "::notice::Huvudversion – lämnas för granskning för hand."
+            exit 0
+          fi
+
+          pr=$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:$BRANCH" --jq '.[0].number // empty')
+          [ -n "$pr" ] || { echo "Ingen öppen PR för $BRANCH"; exit 0; }
+          head=$(gh api "repos/$GH_REPO/pulls/$pr" --jq .head.sha)
+          [ "$head" = "$SHA" ] || { echo "PR #$pr har fått nya commits sedan testerna – väntar på nästa körning"; exit 0; }
+
+          # Alla kontroller på commiten måste vara klara och gröna, inte bara
+          # den som startade det här jobbet. Är någon kvar körs jobbet igen
+          # när den blir klar.
+          checks=$(gh api "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" --jq '.check_runs')
+          pending=$(jq '[.[]|select(.status!="completed")]|length' <<<"$checks")
+          bad=$(jq -r '[.[]|select(.status=="completed" and (.conclusion|IN("success","skipped","neutral")|not))|.name]|join(", ")' <<<"$checks")
+          if [ -n "$bad" ]; then echo "::warning::Röda kontroller på PR #$pr: $bad"; exit 0; fi
+          if [ "$pending" != 0 ]; then echo "$pending kontroller pågår fortfarande – väntar"; exit 0; fi
+
+          gh api -X PUT "repos/$GH_REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA" >/dev/null
+          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH" >/dev/null || true
+          echo "::notice::PR #$pr mergad."
+
+          for wf in $DEPLOYS; do
+            gh workflow run "$wf" --ref main
+            echo "::notice::Deploy startad: $wf"
+          done

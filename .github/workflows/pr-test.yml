@@ -1,0 +1,29 @@
+# Bygger och testar varje PR. Finns för att Dependabots PR:er ska kunna
+# mergas automatiskt (dependabot-automerge.yml): utan ett test som bygger
+# appen vore en automatisk merge en gissning.
+name: PR-test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://x:x@localhost:5432/x
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build
