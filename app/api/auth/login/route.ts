@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { login } from "@/lib/auth";
-import { clearFailures, clientIp, isLockedOut, recordFailure } from "@/lib/rate-limit";
+import { clearFailures, isLockedOut, limitsFor, recordFailure } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const ip = clientIp(req.headers);
-  if (isLockedOut(ip)) {
+  const limits = limitsFor(req.headers);
+  if (isLockedOut(limits)) {
     return NextResponse.json(
       { error: "För många försök. Vänta en kvart och försök igen." },
       { status: 429 }
@@ -19,10 +19,10 @@ export async function POST(req: NextRequest) {
 
   const success = await login(password);
   if (!success) {
-    recordFailure(ip);
+    recordFailure(limits);
     return NextResponse.json({ error: "Fel lösenord" }, { status: 401 });
   }
 
-  clearFailures(ip);
+  clearFailures(limits);
   return NextResponse.json({ ok: true });
 }
